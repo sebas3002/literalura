@@ -51,13 +51,17 @@ public class Principal {
                 case 1:
                     buscarLibroWeb();
                     break;
-
                 case 2:
                     listarLibrosRegistrados();
                     break;
-
                 case 3:
                     listarAutoresRegistrados();
+                    break;
+                case 4:
+                    listarAutoresVivosEnAno();
+                    break;
+                case 5:
+                    listarLibrosPorIdioma();
                     break;
                 case 0:
                     System.out.println("Cerrando la aplicación...");
@@ -89,18 +93,16 @@ public class Principal {
                 libro.setAutor(autor);
                 libroRepository.save(libro);
 
-                System.out.println("\n !Libro Guardado Exitosamente¡");
+                System.out.println("\n ¡Libro Guardado Exitosamente!");
                 System.out.println(libro);
             } catch (Exception e){
                 System.out.println("Error: "+ e.getMessage());
-
             }
-        }
-        else {
+        } else {
             System.out.println("Libro no encontrado");
         }
-
     }
+
     private void listarLibrosRegistrados() {
         List<Libro> libros = libroRepository.findAll();
         libros.stream()
@@ -113,5 +115,50 @@ public class Principal {
         autores.stream()
                 .sorted(Comparator.comparing(Autor::getNombre))
                 .forEach(System.out::println);
+    }
+
+    private void listarAutoresVivosEnAno() {
+        System.out.println("Ingrese el año que desea consultar:");
+        try {
+            var anio = teclado.nextInt();
+            teclado.nextLine();
+
+            List<Autor> autores = autorRepository.findAll();
+
+            List<Autor> autoresVivos = autores.stream()
+                    .filter(a -> a.getFechaDeNacimiento() != null && a.getFechaDeNacimiento() <= anio &&
+                            (a.getFechaDeFallecimiento() == null || a.getFechaDeFallecimiento() >= anio))
+                    .toList();
+
+            if (autoresVivos.isEmpty()) {
+                System.out.println("No se encontraron autores vivos en el año " + anio);
+            } else {
+                System.out.println("--- Autores vivos en el año " + anio + " ---");
+                autoresVivos.forEach(System.out::println);
+            }
+        } catch (Exception e) {
+            System.out.println("Año no válido.");
+            teclado.nextLine();
+        }
+    }
+
+    private void listarLibrosPorIdioma() {
+        System.out.println("""
+                Ingrese el idioma para buscar los libros:
+                es - español
+                en - inglés
+                fr - francés
+                pt - portugués
+                """);
+        var idioma = teclado.nextLine();
+
+        List<Libro> libros = libroRepository.findByIdiomasContains(idioma);
+
+        if (libros.isEmpty()) {
+            System.out.println("No se encontraron libros en ese idioma registrados.");
+        } else {
+            System.out.println("--- Libros encontrados ---");
+            libros.forEach(System.out::println);
+        }
     }
 }
