@@ -1,12 +1,14 @@
 package com.alura.literalura.principal;
 
-import com.alura.literalura.model.Datos;
-import com.alura.literalura.model.DatosLibro;
+import com.alura.literalura.model.*;
 import com.alura.literalura.repository.AutorRepository;
 import com.alura.literalura.repository.LibroRepository;
 import com.alura.literalura.service.ConsumoAPI;
 import com.alura.literalura.service.ConvierteDatos;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 public class Principal {
@@ -49,6 +51,14 @@ public class Principal {
                 case 1:
                     buscarLibroWeb();
                     break;
+
+                case 2:
+                    listarLibrosRegistrados();
+                    break;
+
+                case 3:
+                    listarAutoresRegistrados();
+                    break;
                 case 0:
                     System.out.println("Cerrando la aplicación...");
                     break;
@@ -62,7 +72,46 @@ public class Principal {
         System.out.println("Ingrese el nombre del libro que desea buscar:");
         var tituloLibro = teclado.nextLine();
         var json = consumoApi.obtenerDatos(URL_BASE + tituloLibro.replace(" ", "+"));
-        var datos = conversor.obtenerDatos(json, Datos.class);
-        System.out.println(datos);
+        var datosBusqueda = conversor.obtenerDatos(json, Datos.class);
+
+        Optional<DatosLibro> libroBuscado = datosBusqueda.resultados().stream()
+                .filter(l -> l.titulo().toUpperCase().contains(tituloLibro.toUpperCase()))
+                .findFirst();
+
+        if (libroBuscado.isPresent()){
+            var datosLibro = libroBuscado.get();
+            try{
+                DatosAutor datosAutor = datosLibro.autor().get(0);
+                Autor autor = autorRepository.findByNombre(datosAutor.nombre())
+                        .orElseGet(() -> autorRepository.save(new Autor(datosAutor)));
+
+                Libro libro = new Libro(datosLibro);
+                libro.setAutor(autor);
+                libroRepository.save(libro);
+
+                System.out.println("\n !Libro Guardado Exitosamente¡");
+                System.out.println(libro);
+            } catch (Exception e){
+                System.out.println("Error: "+ e.getMessage());
+
+            }
+        }
+        else {
+            System.out.println("Libro no encontrado");
+        }
+
+    }
+    private void listarLibrosRegistrados() {
+        List<Libro> libros = libroRepository.findAll();
+        libros.stream()
+                .sorted(Comparator.comparing(Libro::getTitulo))
+                .forEach(System.out::println);
+    }
+
+    private void listarAutoresRegistrados() {
+        List<Autor> autores = autorRepository.findAll();
+        autores.stream()
+                .sorted(Comparator.comparing(Autor::getNombre))
+                .forEach(System.out::println);
     }
 }
