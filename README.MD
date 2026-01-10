@@ -60,4 +60,3 @@ Abre tu archivo README.md.
 
 Borra lo que tenga y pega este nuevo diseño.
 
-Haz el Commit y Push final con el mensaje: Docs: Finalizando diseño del README con badges y estructura profesional
